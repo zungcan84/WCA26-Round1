@@ -6,10 +6,12 @@ const DUR = [1.05, 1.5, 1.15, 1.35, 1.1, 1.5, 1.5, 1.8, 1.6, 2.4];
 const IB = 2.7;
 
 const VS = `#version 300 es
-uniform vec4 uRect,uAff; uniform vec2 uFrame,uAffY; uniform float uUseAff; uniform vec2 uPivot,uTr,uIA,uIP; uniform float uRot,uScl; uniform vec3 uIE;
+uniform vec4 uRect,uAff; uniform vec2 uFrame,uAffY,uBleed; uniform float uUseAff; uniform vec2 uPivot,uTr,uIA,uIP; uniform float uRot,uScl; uniform vec3 uIE;
 out vec2 vUv; out vec2 vFc;
 void main(){vec2 c=vec2(gl_VertexID&1,(gl_VertexID>>1)&1);
-  vec2 p=uUseAff>.5?uAff.xy+c.x*uAff.zw+c.y*uAffY:uRect.xy+c*uRect.zw; vec2 d=(p-uPivot)*uScl; float cs=cos(uRot),sn=sin(uRot);
+  vec2 p=uUseAff>.5?uAff.xy+c.x*uAff.zw+c.y*uAffY:uRect.xy+c*uRect.zw;
+  p+=(2.*c-1.)*uBleed;
+  vec2 d=(p-uPivot)*uScl; float cs=cos(uRot),sn=sin(uRot);
   p=uPivot+vec2(cs*d.x-sn*d.y,sn*d.x+cs*d.y)+uTr;
   // mở đầu: khối bay từ điểm uIP về chỗ, phóng từ 0 lên (uIE = tiến độ vị trí, tỉ lệ, góc)
   vec2 a2=uIP+uIE.x*(uIA-uIP); d=(p-uIA)*uIE.y; cs=cos(uIE.z); sn=sin(uIE.z);
@@ -41,7 +43,6 @@ vec3 introCol(vec3 col){
   if(uIM==1.||uIM==3.||uIM==7.){float Y=dot(col,vec3(.3,.59,.11));float k=clamp(uQ*1.6-(1.-Y)*.6,0.,1.);k*=k*(3.-2.*k);col=mix(vec3(Y*Y*.3+.012),col,k);}
   if(uIM==6.){float Y=dot(col,vec3(.3,.59,.11));col=mix(vec3(Y*.85),col,smoothstep(.25,1.,uQ));}
   return col;}
-vec4 samp(vec2 uv){return (uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)?vec4(0):texture(uTex,uv,uBias);}
 void main(){
   vec2 uv=vUv;
   if(uProc>.5){ // nền Figma 218:2715 dựng lại bằng toán: dải dọc + 3 vệt tối elip (opacity .4) → gradient map → soft light #494949
@@ -74,13 +75,17 @@ void main(){
     vec3 col=texture(uLut,vec2((t0*255.+.5)/256.,(uRow+.5)/uRows)).rgb;
     col=pow(col,vec3(1.33));
     o=vec4(col,1.); return;}
-  if(uWarp>0.) uv.x+=uWarp/uRect.z*sin(TAU*(uv.y*1.6-uT*2.))*smoothstep(0.,.15,uv.y)*smoothstep(1.,.85,uv.y);
+  if(uWarp>0.) uv.x+=uWarp/uRect.z*sin(TAU*(uv.y*1.6-uT*2.))*smoothstep(0.,.15,uv.y)*(1.-smoothstep(.85,1.,uv.y));
+  // Determine the mip footprint while neighbouring fragments are still active.
+  vec4 s=texture(uTex,uv,uBias);
+  vec2 texels=uv*vec2(textureSize(uTex,0));
+  float footprint=max(length(dFdx(texels)),length(dFdy(texels)));
   vec2 fw=max(fwidth(vFc),vec2(1e-3));
   vec2 e2=min(vFc-uClip.xy,uClip.zw-vFc)/fw;
   float cov=clamp(min(e2.x,e2.y)+.5,0.,1.);
-  if(cov<=0.) discard;
-  vec4 s=samp(uv);
-  if(s.a<=.002) discard;
+  if(cov<=0.||s.a<=.002||any(lessThan(uv,vec2(0)))||any(greaterThan(uv,vec2(1)))){
+    o=vec4(0.); return;
+  }
   float a0=s.a; vec3 un=s.rgb/a0;
   float cw=0.,gB=0.;
   if(uCone>.5){
@@ -98,13 +103,15 @@ void main(){
   if(uIM>=10.){float x=uWR-distance(vFc,uWT);A*=smoothstep(-60.,uIM==11.?340.:240.,x);}
   if(uIM==9.){float d9=distance(vFc,uFrame*.5);float f9=uQ*(length(uFrame)*.5+278.);A*=smoothstep(f9,f9-240.,d9);}
   if(uIM==5.){float th=rand3(vec3(floor(gl_FragCoord.xy/max(uCell,1.)),5.));A*=smoothstep(th-.06,th+.06,uQ*1.12-.04);}
-  if(A<=.002) discard;
+  if(A<=.002){o=vec4(0.); return;}
   float noise=grain();
   vec2 fp=vFc+uM*vec2(140.,60.);
   float u=(fp.x+fp.y*.55)/(uFrame.x+uFrame.y*.55); float c=fract(uT)*1.6-.3;
-  float sweep=exp(-pow((u-c)/.045,2.));
+  float sweepDist=(u-c)/.045;
+  float sweep=exp(-sweepDist*sweepDist);
   float d=distance(vFc,uClick)/uFrame.x;
-  float ring=uKt>0.?exp(-pow((d-uKr)/.05,2.)):0.;
+  float ringDist=(d-uKr)/.05;
+  float ring=uKt>0.?exp(-ringDist*ringDist):0.;
   float ph=uKt>0.?2.*smoothstep(0.,.35,uKr-d):0.;
   if(uIM>=10.){
     float x=uWR-distance(vFc,uWT);
@@ -114,8 +121,6 @@ void main(){
   float sc=uSc*(1.+3.*ring)*(uIM==5.?1.+(1.-uQ)*8.:1.);
   if(uColor>.5){
     if(uFace>.5){
-      vec2 texels=uv*vec2(textureSize(uTex,0));
-      float footprint=max(length(dFdx(texels)),length(dFdy(texels)));
       vec4 base=textureLod(uTex,uv,max(2.5,log2(max(footprint,1.))+uBias));
       if(base.a>.002)un=base.rgb/base.a;
     }
@@ -164,7 +169,8 @@ void main(){
   vec2 fc=vec2(vUv.x,1.-vUv.y)*uFrame;
   vec2 cz=uClick; fc=cz+(fc-cz)/uZoom;
   float d=distance(fc,uClick)/uFrame.x; vec2 dir=normalize(fc-uClick+1e-4);
-  float ring=uKt>0.?exp(-pow((d-uKr)/.05,2.)):0.;
+  float ringDist=(d-uKr)/.05;
+  float ring=uKt>0.?exp(-ringDist*ringDist):0.;
   vec2 disp=-dir*ring*16.;
   vec2 q=fc+disp; vec2 sh=dir*ring*5.;
   if(uRA>0.){vec2 rd=fc-uRO;float rr=length(rd),x=uRR-rr;
@@ -494,7 +500,7 @@ export function mountNominationSection(root, options = {}) {
       const fh = mobile ? mobileArtwork.height : 700;
       const width = banner.clientWidth;
       if (!width) return;
-      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const dpr = Math.min(devicePixelRatio || 1, mobile ? 3 : 2);
       const w = Math.min(2400, Math.round(width * dpr));
       const h = Math.round((w * fh) / fw);
       const resizeBuffer = cv.width !== w || cv.height !== h || !fbo;
@@ -658,6 +664,9 @@ export function mountNominationSection(root, options = {}) {
         }
         gl.bindTexture(gl.TEXTURE_2D, l.tex);
         gl.uniform4f(u('uRect'), l.x, l.y, l.w, l.h);
+        // Overlap neighbouring flat artwork by one buffer pixel at their join.
+        const bleed = mobile && !l.bg && !l.aff && (role === 'base' || role === 'pie');
+        gl.uniform2f(u('uBleed'), bleed ? 0.5 * FW / W : 0, bleed ? 0.5 * FH / H : 0);
         gl.uniform2f(u('uPivot'), px, py);
         gl.uniform2f(u('uTr'), tx, ty);
         gl.uniform1f(u('uRot'), rot);
