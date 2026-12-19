@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>01 · Đề cử từ cộng đồng — WCA26 Round 1</title>
+  <link rel="stylesheet" href="../../shared/tokens.css">
+  <link rel="stylesheet" href="./section.css">
+  <style>
+    body {
+      margin: 0;
+      background: var(--wca-bg);
+      color: var(--wca-ink);
+      font: 16px/1.6 system-ui, sans-serif;
+      overflow-x: clip;
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import { mountNominationSection } from './section.js';
+
+    mountNominationSection(document.getElementById('app'), {
+      assetBase: '.',
+      count: 105,
+    });
+  </script>
+</body>
+</html>

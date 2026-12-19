@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>WCA26 Round 1 — Motion Sections</title>
+  <link rel="stylesheet" href="./shared/tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--wca-bg);
+      color: var(--wca-ink);
+      font: 15px/1.6 system-ui, -apple-system, sans-serif;
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 48px 24px 64px;
+    }
+    header {
+      margin-bottom: 32px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--wca-line);
+    }
+    .eyebrow {
+      font: 400 12px/1.4 var(--wca-font-text);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--wca-pink);
+      margin-bottom: 6px;
+    }
+    h1 {
+      font: 500 32px/1.2 var(--wca-font-display);
+      margin: 0 0 8px;
+    }
+    p.lead {
+      margin: 0;
+      color: var(--wca-mute);
+    }
+    .grid {
+      display: grid;
+      gap: 14px;
+    }
+    .card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 20px;
+      background: var(--wca-surface);
+      border: 1px solid var(--wca-line);
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .card:hover {
+      border-color: var(--wca-pink);
+      transform: translateY(-1px);
+    }
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .idx {
+      font: 500 13px/1 var(--wca-font-display);
+      color: var(--wca-pink);
+      min-width: 28px;
+    }
+    .card-title {
+      font: 500 17px/1.3 system-ui, sans-serif;
+    }
+    .card-desc {
+      font-size: 13px;
+      color: var(--wca-mute);
+    }
+    .badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border: 1px solid var(--wca-green);
+      color: var(--wca-green);
+      white-space: nowrap;
+    }
+    footer {
+      margin-top: 36px;
+      font-size: 13px;
+      color: var(--wca-mute);
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background: color-mix(in srgb, var(--wca-ink) 8%, transparent);
+      padding: 2px 6px;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="eyebrow">WeChoice Awards 2026 · Round 1</div>
+      <h1>Motion Sections Catalog</h1>
+      <p class="lead">Mỗi section nằm trong một thư mục độc lập dưới <code>sections/</code> để dev dễ preview, tách lẻ và tích hợp.</p>
+    </header>
+
+    <section class="grid" aria-label="Danh sách section">
+      <a class="card" href="./sections/01-de-cu-cong-dong/">
+        <div class="card-meta">
+          <span class="idx">01</span>
+          <div>
+            <div class="card-title">Đề cử từ cộng đồng</div>
+            <div class="card-desc">WebGL2 banner · Intro ripple từ tâm nút · CTA arrow fly hover/unhover · Desktop &amp; Mobile</div>
+          </div>
+        </div>
+        <span class="badge">Ready</span>
+      </a>
+    </section>
+
+    <footer>
+      Chạy local bằng HTTP server (ví dụ <code>npx serve .</code> hoặc Live Server) vì WebGL2 texture &amp; <code>fetch('./layers.json')</code> không chạy trực tiếp qua <code>file://</code>. Xem hướng dẫn tách section tại <code>README.md</code>.
+    </footer>
+  </main>
+</body>
+</html>
